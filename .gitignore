@@ -18,7 +18,6 @@ firmware/settings/
 local.properties
 **/build/
 *.iml
-*.apk
 *.aab
 *.hprof
 captures/
