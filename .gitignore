@@ -1,0 +1,30 @@
+# IAR Embedded Workbench build and user artifacts
+firmware/Debug/
+firmware/Release/
+firmware/settings/
+*.dep
+*.ewd
+*.ewt
+*.o
+*.out
+*.dni
+*.dbgdt
+*.wsdt
+
+# Android Studio / Gradle / Kotlin artifacts
+.gradle/
+.idea/
+.kotlin/
+local.properties
+**/build/
+*.iml
+*.apk
+*.aab
+*.hprof
+captures/
+
+# OS / Office / compiled test temp files
+~$*
+Thumbs.db
+.DS_Store
+*.exe

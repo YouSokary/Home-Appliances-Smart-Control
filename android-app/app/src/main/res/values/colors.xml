@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_screen">#F3F5FA</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="text_primary">#101826</color>
+    <color name="text_secondary">#56657D</color>
+    <color name="text_muted">#6B7A92</color>
+    <color name="brand_primary">#2563EB</color>
+    <color name="brand_primary_dark">#1D4ED8</color>
+    <color name="accent_green">#15934A</color>
+    <color name="accent_green_bg">#D7F5E2</color>
+    <color name="accent_red">#C21F3A</color>
+    <color name="accent_red_solid">#E5233F</color>
+    <color name="accent_red_bg">#FFE1E5</color>
+    <color name="accent_amber">#B7791F</color>
+    <color name="accent_amber_bg">#FEF3C7</color>
+    <color name="neutral_pill_bg">#E3E8F0</color>
+    <color name="divider">#EEF1F6</color>
+    <color name="terminal_bg">#0B1220</color>
+    <color name="terminal_tx">#4ADE80</color>
+    <color name="terminal_rx">#60A5FA</color>
+    <color name="terminal_err">#FB7185</color>
+</resources>

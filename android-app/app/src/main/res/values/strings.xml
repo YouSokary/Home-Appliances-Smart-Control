@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Home Control</string>
+    <string name="connect_hc05">Connect HC-05</string>
+    <string name="connected_fmt">● %1$s</string>
+    <string name="connecting">Connecting…</string>
+    <string name="tab_dashboard">Dashboard</string>
+    <string name="tab_terminal">Terminal</string>
+    <string name="alarm_banner">⚠ Temperature above limit!</string>
+    <string name="room_temperature">ROOM TEMPERATURE</string>
+    <string name="updated_label">UPDATED</string>
+    <string name="temp_placeholder">--.-°C</string>
+    <string name="updated_never">Never</string>
+    <string name="lamp_label">220 V LAMP (PA2)</string>
+    <string name="plug_label">POWER PLUG (PA3)</string>
+    <string name="door_label">MAGNETIC DOOR (PA4)</string>
+    <string name="temp_limit_label">TEMP LIMIT (°C)</string>
+    <string name="door_log_label">DOOR EVENT LOG</string>
+    <string name="btn_set">Set</string>
+    <string name="btn_status">STATUS?</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_send">Send</string>
+    <string name="no_door_events">No door events recorded yet</string>
+    <string name="terminal_hint">Send ASCII command (e.g. LAMP:1)</string>
+</resources>

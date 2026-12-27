@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Control — Laptop Bluetooth Tester (TM4C123 + HC-05)</title>
+<style>
+  :root {
+    --bg: #eef2f7;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #dbe3ee;
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --red: #b91c1c;
+    --red-solid: #e11d48;
+    --red-bg: #ffe4e6;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --term-bg: #0b1220;
+    --term-tx: #4ade80;
+    --term-rx: #60a5fa;
+    --term-err: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .shell {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+  header .sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .conn-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn {
+    border: 1.5px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--brand); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
+  .btn.primary:hover:not(:disabled) { background: var(--brand-dark); }
+  .btn.connected {
+    background: var(--green-bg);
+    border-color: #86efac;
+    color: var(--green);
+  }
+  .btn.sm {
+    padding: 5px 11px;
+    font-size: 12.5px;
+    border-radius: 9px;
+  }
+  .warn-bar {
+    background: var(--amber-bg);
+    border: 1.5px solid #fcd34d;
+    color: #78350f;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .alarm-banner {
+    background: var(--red-solid);
+    color: #fff;
+    padding: 14px 18px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 16px;
+    margin-bottom: 16px;
+    display: none;
+    animation: pulse 1.1s infinite ease-in-out;
+  }
+  .alarm-banner.on { display: block; }
+  @keyframes pulse {
+    50% { opacity: 0.62; }
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px 18px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .label {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .val {
+    font-size: 19px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+  .val.on { color: var(--green); }
+  .val.pend { color: var(--amber); }
+  .temp-big {
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1.05;
+    margin-top: 4px;
+    letter-spacing: -0.02em;
+  }
+  .pill {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #475569;
+  }
+  .pill.open { background: var(--red-bg); color: var(--red); }
+  .pill.closed { background: var(--green-bg); color: var(--green); }
+
+  /* Toggle Switch */
+  .toggle {
+    width: 58px;
+    height: 32px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    border: none;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex: none;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: left 0.2s;
+  }
+  .toggle.on { background: #22c55e; }
+  .toggle.on::after { left: 30px; }
+  .toggle.pend { background: #f59e0b; }
+
+  /* Limit Stepper */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stepper button.step-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #f1f5f9;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .stepper input {
+    width: 60px;
+    height: 34px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  /* Door Log */
+  .door-log {
+    margin-top: 10px;
+    max-height: 210px;
+    overflow-y: auto;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+  }
+  .door-log .item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 2px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .door-log .empty {
+    color: var(--muted);
+    font-family: inherit;
+    padding: 10px 0;
+  }
+
+  /* Terminal Panel */
+  .term-card {
+    background: var(--term-bg);
+    color: #e2e8f0;
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 640px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  }
+  .term-head {
+    background: #131d31;
+    padding: 12px 16px;
+    border-bottom: 1px solid #23324d;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+  .term-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .term-body .tx { color: var(--term-tx); }
+  .term-body .rx { color: var(--term-rx); }
+  .term-body .err { color: var(--term-err); }
+  .term-body .sys { color: #fbbf24; }
+  .term-quick {
+    padding: 10px 12px;
+    background: #0f172a;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .term-quick button {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .term-quick button:hover { border-color: #60a5fa; }
+  .term-input {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #090f1d;
+    border-top: 1px solid #1e293b;
+  }
+  .term-input input {
+    flex: 1;
+    background: #111b2e;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    color: #fff;
+    font-family: Consolas, monospace;
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+  .help-card {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .help-card strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <h1>Home Control — Laptop Bluetooth Tester</h1>
+      <div class="sub">Direct 9600-baud Bluetooth SPP connection to your real TM4C123GH6PM + HC-05 via Windows COM Port</div>
+    </div>
+    <div class="conn-controls">
+      <button id="btnConnect" class="btn primary">Connect HC-05 (COM Port)</button>
+    </div>
+  </header>
+
+  <div id="warnNoSerial" class="warn-bar">
+    <strong>Web Serial API not available here.</strong> Please open this tester using <strong>Launch_Tester.bat</strong> in <strong>Microsoft Edge</strong> or <strong>Google Chrome</strong> (Web Serial requires <code>http://127.0.0.1</code> and does not activate on raw <code>file://</code> URLs).
+  </div>
+
+  <div id="alarmBanner" class="alarm-banner">
+    ⚠ Temperature is above limit!
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: Phone-Equivalent Dashboard -->
+    <div class="stack">
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="label">Room Temperature (PE3 / LM35)</div>
+            <div id="tvTemp" class="temp-big">--.-°C</div>
+          </div>
+          <div style="text-align:right">
+            <div class="label">Updated</div>
+            <div id="tvAge" style="font-weight:700;font-size:14px;color:var(--muted);margin-top:4px">Never</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card row">
+        <div>
+          <div class="label">220 V Lamp (PA2)</div>
+          <div id="tvLamp" class="val">OFF</div>
+        </div>
+        <button id="swLamp" class="toggle" aria-label="Toggle Lamp"></button>
+      </div>
+
+      <div class="card row">
+        <div>
+          <div class="label">Power Plug (PA3)</div>
+          <div id="tvPlug" class="val">OFF</div>
+        </div>
+        <button id="swPlug" class="toggle" aria-label="Toggle Plug"></button>
+      </div>
+
+      <div class="card row">
+        <div class="label">Magnetic Door Switch (PA4)</div>
+        <span id="badgeDoor" class="pill">UNKNOWN</span>
+      </div>
+
+      <div class="card row">
+        <div>
+          <div class="label">Temp Limit (°C)</div>
+          <div id="tvLimitHint" style="font-size:13px;color:var(--muted);margin-top:3px">Active limit: 30 °C</div>
+        </div>
+        <div class="stepper">
+          <button id="btnLimMinus" class="step-btn">−</button>
+          <input id="inLimit" type="number" value="30" min="-99" max="999">
+          <button id="btnLimPlus" class="step-btn">+</button>
+          <button id="btnLimSet" class="btn primary sm">Set</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="label">Door Event Log</div>
+          <div style="display:flex;gap:6px">
+            <button id="btnStatus" class="btn sm">STATUS?</button>
+            <button id="btnClearLog" class="btn sm">Clear</button>
+          </div>
+        </div>
+        <div id="doorLog" class="door-log">
+          <div class="empty">No door events recorded yet</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Live Protocol Terminal -->
+    <div>
+      <div class="term-card">
+        <div class="term-head">
+          <span>LIVE BLUETOOTH SERIAL PROTOCOL (9600 BAUD, 8N1)</span>
+          <button id="btnClearTerm" class="btn sm" style="background:#1e293b;color:#cbd5e1;border-color:#334155">Clear</button>
+        </div>
+        <div id="termBody" class="term-body"></div>
+        <div class="term-quick">
+          <button data-cmd="LAMP:1">LAMP:1</button>
+          <button data-cmd="LAMP:0">LAMP:0</button>
+          <button data-cmd="PLUG:1">PLUG:1</button>
+          <button data-cmd="PLUG:0">PLUG:0</button>
+          <button data-cmd="LIMIT:25">LIMIT:25</button>
+          <button data-cmd="LIMIT:35">LIMIT:35</button>
+          <button data-cmd="STATUS?">STATUS?</button>
+        </div>
+        <div class="term-input">
+          <input id="inTerm" placeholder="Type ASCII command (e.g. LIMIT:28) and press Enter" autocomplete="off">
+          <button id="btnTermSend" class="btn primary sm">Send</button>
+        </div>
+      </div>
+
+      <div class="card help-card">
+        <strong>How to connect your HC-05 on Windows:</strong><br>
+        1. Open <strong>Windows Settings → Bluetooth &amp; devices → Add device → Bluetooth</strong>, pair with <strong>HC-05</strong> (PIN <code>1234</code> or <code>0000</code>).<br>
+        2. Click <strong>Connect HC-05 (COM Port)</strong> above and pick the <strong>Standard Serial over Bluetooth link (COMx)</strong> port (if Windows created two COM ports for HC-05, choose the <strong>Outgoing</strong> one — you can check under <em>More Bluetooth settings → COM Ports</em>).
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  if (!('serial' in navigator)) {
+    $('warnNoSerial').style.display = 'block';
+    $('btnConnect').disabled = true;
+  }
+
+  const state = {
+    port: null,
+    reader: null,
+    writer: null,
+    connected: false,
+    lamp: false,
+    plug: false,
+    lampPend: null,
+    plugPend: null,
+    door: null,
+    temp: null,
+    tempText: null,
+    lastTempAt: 0,
+    limit: 30,
+    alarm: false,
+    wasAlarm: false,
+    doorLog: []
+  };
+
+  try {
+    const savedLog = JSON.parse(localStorage.getItem('hc_laptop_door_log') || '[]');
+    if (Array.isArray(savedLog)) state.doorLog = savedLog;
+    const savedLim = parseInt(localStorage.getItem('hc_laptop_limit') || '30', 10);
+    if (!Number.isNaN(savedLim)) {
+      state.limit = savedLim;
+      $('inLimit').value = savedLim;
+    }
+  } catch {}
+
+  function nowStamp() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function timeShort() {
+    return new Date().toTimeString().slice(0, 8);
+  }
+
+  function logTerm(text, cls = 'sys') {
+    const body = $('termBody');
+    const div = document.createElement('div');
+    div.className = cls;
+    div.textContent = `[${timeShort()}] ${text}`;
+    body.appendChild(div);
+    while (body.childNodes.length > 350) body.removeChild(body.firstChild);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function beepAlert() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch {}
+  }
+
+  function render() {
+    // Connect button
+    const btn = $('btnConnect');
+    btn.textContent = state.connected ? '● Connected (Click to Disconnect)' : 'Connect HC-05 (COM Port)';
+    btn.className = state.connected ? 'btn connected' : 'btn primary';
+
+    // Temp
+    $('tvTemp').textContent = state.tempText !== null ? `${state.tempText}°C` : '--.-°C';
+    updateAge();
+
+    // Alarm
+    const overLocal = state.temp !== null && state.temp > state.limit;
+    const showAlarm = state.alarm || overLocal;
+    const banner = $('alarmBanner');
+    banner.classList.toggle('on', showAlarm);
+    if (showAlarm) {
+      banner.textContent = `⚠ Temperature (${state.tempText ?? '--'}°C) is above limit (${state.limit}°C)!`;
+      if (!state.wasAlarm) beepAlert();
+    }
+    state.wasAlarm = showAlarm;
+
+    // Lamp
+    const swL = $('swLamp'), tvL = $('tvLamp');
+    swL.classList.toggle('on', state.lampPend !== null ? state.lampPend : state.lamp);
+    swL.classList.toggle('pend', state.lampPend !== null);
+    tvL.textContent = state.lampPend !== null ? 'Waiting for ACK…' : (state.lamp ? 'ON' : 'OFF');
+    tvL.className = 'val ' + (state.lampPend !== null ? 'pend' : (state.lamp ? 'on' : ''));
+
+    // Plug
+    const swP = $('swPlug'), tvP = $('tvPlug');
+    swP.classList.toggle('on', state.plugPend !== null ? state.plugPend : state.plug);
+    swP.classList.toggle('pend', state.plugPend !== null);
+    tvP.textContent = state.plugPend !== null ? 'Waiting for ACK…' : (state.plug ? 'ON' : 'OFF');
+    tvP.className = 'val ' + (state.plugPend !== null ? 'pend' : (state.plug ? 'on' : ''));
+
+    // Door
+    const bd = $('badgeDoor');
+    if (state.door === 'OPEN') {
+      bd.textContent = 'OPEN';
+      bd.className = 'pill open';
+    } else if (state.door === 'CLOSED') {
+      bd.textContent = 'CLOSED';
+      bd.className = 'pill closed';
+    } else {
+      bd.textContent = 'UNKNOWN';
+      bd.className = 'pill';
+    }
+
+    // Limit hint
+    $('tvLimitHint').textContent = `Active limit: ${state.limit} °C`;
+
+    // Door Log
+    const logEl = $('doorLog');
+    if (!state.doorLog.length) {
+      logEl.innerHTML = '<div class="empty">No door events recorded yet</div>';
+    } else {
+      logEl.innerHTML = state.doorLog.map(e =>
+        `<div class="item"><span>${e.t}</span><span class="pill ${e.s === 'OPEN' ? 'open' : 'closed'}" style="padding:3px 10px;font-size:11.5px">${e.s}</span></div>`
+      ).join('');
+    }
+  }
+
+  function updateAge() {
+    if (!state.lastTempAt) {
+      $('tvAge').textContent = 'Never';
+      return;
+    }
+    const sec = Math.max(0, Math.floor((Date.now() - state.lastTempAt) / 1000));
+    $('tvAge').textContent = sec <= 1 ? 'Just now' : `${sec}s ago`;
+  }
+  setInterval(updateAge, 1000);
+
+  function handleBoardLine(line) {
+    let m;
+    if ((m = line.match(/^TEMP:(-?\d+(?:\.\d+)?)$/))) {
+      state.temp = parseFloat(m[1]);
+      state.tempText = m[1];
+      state.lastTempAt = Date.now();
+      logTerm(`← ${line}`, 'rx');
+    } else if ((m = line.match(/^DOOR:(OPEN|CLOSED)$/))) {
+      const nextDoor = m[1];
+      if (state.door !== nextDoor) {
+        state.door = nextDoor;
+        state.doorLog.unshift({ t: nowStamp(), s: nextDoor });
+        if (state.doorLog.length > 100) state.doorLog.pop();
+        try { localStorage.setItem('hc_laptop_door_log', JSON.stringify(state.doorLog)); } catch {}
+      }
+      logTerm(`← ${line}`, 'rx');
+    } else if ((m = line.match(/^ALARM:([01])$/))) {
+      state.alarm = m[1] === '1';
+      logTerm(`← ${line}`, state.alarm ? 'err' : 'rx');
+    } else if ((m = line.match(/^(?:ACK:)?LAMP:([01])$/))) {
+      state.lamp = m[1] === '1';
+      state.lampPend = null;
+      logTerm(`← ${line}`, 'rx');
+    } else if ((m = line.match(/^(?:ACK:)?PLUG:([01])$/))) {
+      state.plug = m[1] === '1';
+      state.plugPend = null;
+      logTerm(`← ${line}`, 'rx');
+    } else if ((m = line.match(/^ACK:LIMIT:(-?\d+)$/))) {
+      state.limit = parseInt(m[1], 10);
+      $('inLimit').value = state.limit;
+      try { localStorage.setItem('hc_laptop_limit', String(state.limit)); } catch {}
+      logTerm(`← ${line}`, 'rx');
+    } else if (line.startsWith('ERR:')) {
+      logTerm(`← ${line}`, 'err');
+    } else {
+      logTerm(`← ${line}`, 'sys');
+    }
+    render();
+  }
+
+  async function sendLine(cmd) {
+    const clean = cmd.replace(/[\r\n]+/g, '').trim();
+    if (!clean) return false;
+    if (!state.connected || !state.writer) {
+      logTerm('Not connected — click "Connect HC-05 (COM Port)" first.', 'err');
+      return false;
+    }
+    try {
+      const bytes = new TextEncoder().encode(clean + '\n');
+      await state.writer.write(bytes);
+      logTerm(`→ ${clean}`, 'tx');
+      return true;
+    } catch (err) {
+      logTerm(`Send error: ${err.message}`, 'err');
+      await disconnect();
+      return false;
+    }
+  }
+
+  async function connect() {
+    try {
+      const port = await navigator.serial.requestPort();
+      logTerm('Opening COM port at 9600 baud (8N1)…', 'sys');
+      await port.open({ baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none' });
+
+      state.port = port;
+      state.writer = port.writable.getWriter();
+      state.connected = true;
+      logTerm('Connected! Querying STATUS?…', 'sys');
+      render();
+
+      setTimeout(() => { if (state.connected) sendLine('STATUS?'); }, 300);
+
+      readLoop(port);
+    } catch (err) {
+      if (err.name !== 'NotFoundError') {
+        logTerm(`Connection failed: ${err.message}`, 'err');
+      }
+      await disconnect(true);
+    }
+  }
+
+  async function readLoop(port) {
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      state.reader = port.readable.getReader();
+      while (state.connected) {
+        const { value, done } = await state.reader.read();
+        if (done) break;
+        if (value) {
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n');
+          buffer = parts.pop();
+          for (const raw of parts) {
+            const line = raw.replace(/\r/g, '');
+            if (line.length > 0) handleBoardLine(line);
+          }
+        }
+      }
+    } catch (err) {
+      if (state.connected) logTerm(`Serial read ended: ${err.message}`, 'err');
+    } finally {
+      await disconnect(true);
+    }
+  }
+
+  async function disconnect(silent = false) {
+    const wasConn = state.connected;
+    state.connected = false;
+    state.lampPend = null;
+    state.plugPend = null;
+    try { if (state.reader) { await state.reader.cancel(); state.reader.releaseLock(); } } catch {}
+    try { if (state.writer) { state.writer.releaseLock(); } } catch {}
+    try { if (state.port) { await state.port.close(); } } catch {}
+    state.reader = null;
+    state.writer = null;
+    state.port = null;
+    if (wasConn && !silent) logTerm('Disconnected.', 'sys');
+    render();
+  }
+
+  // Event bindings
+  $('btnConnect').onclick = () => state.connected ? disconnect() : connect();
+
+  $('swLamp').onclick = async () => {
+    const next = !state.lamp;
+    if (await sendLine(`LAMP:${next ? 1 : 0}`)) {
+      state.lampPend = next;
+      render();
+      setTimeout(() => { if (state.lampPend !== null) { state.lampPend = null; logTerm('No ACK for LAMP command', 'err'); render(); } }, 2500);
+    }
+  };
+
+  $('swPlug').onclick = async () => {
+    const next = !state.plug;
+    if (await sendLine(`PLUG:${next ? 1 : 0}`)) {
+      state.plugPend = next;
+      render();
+      setTimeout(() => { if (state.plugPend !== null) { state.plugPend = null; logTerm('No ACK for PLUG command', 'err'); render(); } }, 2500);
+    }
+  };
+
+  $('btnLimMinus').onclick = () => { $('inLimit').value = (parseInt($('inLimit').value || state.limit, 10) || 0) - 1; };
+  $('btnLimPlus').onclick = () => { $('inLimit').value = (parseInt($('inLimit').value || state.limit, 10) || 0) + 1; };
+  $('btnLimSet').onclick = async () => {
+    const v = parseInt($('inLimit').value, 10);
+    if (Number.isNaN(v) || v < -99 || v > 999) {
+      logTerm('Enter a whole number between -99 and 999.', 'err');
+      return;
+    }
+    state.limit = v;
+    try { localStorage.setItem('hc_laptop_limit', String(v)); } catch {}
+    render();
+    await sendLine(`LIMIT:${v}`);
+  };
+
+  $('btnStatus').onclick = () => sendLine('STATUS?');
+  $('btnClearLog').onclick = () => {
+    state.doorLog = [];
+    try { localStorage.setItem('hc_laptop_door_log', '[]'); } catch {}
+    render();
+  };
+  $('btnClearTerm').onclick = () => { $('termBody').innerHTML = ''; };
+
+  document.querySelectorAll('[data-cmd]').forEach(b => {
+    b.onclick = () => sendLine(b.dataset.cmd);
+  });
+
+  const sendInput = async () => {
+    const v = $('inTerm').value.trim();
+    if (!v) return;
+    if (await sendLine(v)) $('inTerm').value = '';
+  };
+  $('btnTermSend').onclick = sendInput;
+  $('inTerm').addEventListener('keydown', e => { if (e.key === 'Enter') sendInput(); });
+
+  render();
+  logTerm('Ready. Pair HC-05 in Windows Bluetooth settings, then click "Connect HC-05 (COM Port)".', 'sys');
+})();
+</script>
+</body>
+</html>
